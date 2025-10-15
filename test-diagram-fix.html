@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagram Generator Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; }
+        .result { background: #f5f5f5; padding: 10px; margin: 10px 0; }
+        .error { background: #fee; color: #c00; }
+        .success { background: #efe; color: #060; }
+        button { padding: 10px 20px; margin: 5px; }
+        pre { background: #333; color: #fff; padding: 10px; overflow: auto; }
+    </style>
+</head>
+<body>
+    <h1>🧪 System Design Generator - Diagram Test</h1>
+    
+    <div class="test-section">
+        <h2>Test 1: Simple Diagram</h2>
+        <button onclick="testSimpleDiagram()">Test Simple Diagram</button>
+        <div id="simple-result" class="result"></div>
+        <div id="simple-diagram"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test 2: Generator Test</h2>
+        <button onclick="testDiagramGenerator()">Test Diagram Generator</button>
+        <div id="generator-result" class="result"></div>
+        <div id="generator-diagram"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Test 3: Real Repository Analysis</h2>
+        <input type="text" id="repo-url" placeholder="https://github.com/user/repo" style="width: 300px;">
+        <button onclick="testRepositoryAnalysis()">Analyze Repository</button>
+        <div id="analysis-result" class="result"></div>
+        <div id="analysis-diagram"></div>
+    </div>
+
+    <script>
+        mermaid.initialize({ startOnLoad: false, theme: 'default' });
+
+        async function renderMermaid(elementId, diagramCode) {
+            try {
+                const element = document.getElementById(elementId);
+                element.innerHTML = '';
+                
+                // Validate the diagram starts with a proper type
+                const firstLine = diagramCode.trim().split('\n')[0].toLowerCase();
+                const validTypes = ['graph', 'flowchart', 'sequencediagram', 'classdiagram', 'statediagram'];
+                const isValid = validTypes.some(type => firstLine.includes(type));
+                
+                if (!isValid) {
+                    throw new Error(`Invalid diagram type. First line: "${firstLine}"`);
+                }
+                
+                const { svg } = await mermaid.render(`diagram-${Date.now()}`, diagramCode);
+                element.innerHTML = svg;
+                return true;
+            } catch (error) {
+                document.getElementById(elementId).innerHTML = `
+                    <div class="error">
+                        <strong>Rendering Error:</strong> ${error.message}<br>
+                        <details>
+                            <summary>Diagram Code</summary>
+                            <pre>${diagramCode}</pre>
+                        </details>
+                    </div>
+                `;
+                return false;
+            }
+        }
+
+        async function testSimpleDiagram() {
+            const resultDiv = document.getElementById('simple-result');
+            resultDiv.innerHTML = 'Testing...';
+            
+            try {
+                const response = await fetch('http://localhost:8000/test-simple');
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `<div class="success">✅ Simple diagram test passed</div>`;
+                    await renderMermaid('simple-diagram', data.diagram);
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Simple diagram test failed: ${data.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Network error: ${error.message}</div>`;
+            }
+        }
+
+        async function testDiagramGenerator() {
+            const resultDiv = document.getElementById('generator-result');
+            resultDiv.innerHTML = 'Testing diagram generator...';
+            
+            try {
+                const response = await fetch('http://localhost:8000/test-generator');
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `<div class="success">✅ Diagram generator test passed</div>`;
+                    await renderMermaid('generator-diagram', data.diagram);
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Generator test failed: ${data.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Network error: ${error.message}</div>`;
+            }
+        }
+
+        async function testRepositoryAnalysis() {
+            const url = document.getElementById('repo-url').value || 'https://github.com/octocat/Hello-World';
+            const resultDiv = document.getElementById('analysis-result');
+            resultDiv.innerHTML = 'Analyzing repository... This may take 30-60 seconds.';
+            
+            try {
+                const response = await fetch('http://localhost:8000/analyze', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url: url })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = `<div class="success">✅ Repository analysis completed</div>`;
+                    await renderMermaid('analysis-diagram', data.diagram);
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Analysis failed: ${data.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">❌ Network error: ${error.message}</div>`;
+            }
+        }
+
+        // Test if backend is running
+        async function checkBackendStatus() {
+            try {
+                const response = await fetch('http://localhost:8000/health');
+                const data = await response.json();
+                console.log('Backend status:', data);
+            } catch (error) {
+                console.error('Backend not available:', error);
+                document.body.insertAdjacentHTML('afterbegin', 
+                    '<div class="error" style="margin-bottom: 20px;"><strong>⚠️ Backend not running:</strong> Make sure to start the FastAPI server on port 8000</div>'
+                );
+            }
+        }
+
+        // Check backend on page load
+        checkBackendStatus();
+    </script>
+</body>
+</html>
